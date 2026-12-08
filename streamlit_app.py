@@ -171,3 +171,135 @@ st.dataframe(scores.sort_values("RMSE").style.format({
 }), use_container_width=True)
 st.caption("Training uses the first 80% of time-ordered hourly observations; evaluation uses the final 20%.")
 st.markdown("[Dataset: UCI Individual Household Electric Power Consumption](https://archive.ics.uci.edu/dataset/235/individual+household+electric+power+consumption)")
+
+
+import plotly.express as px
+import plotly.graph_objects as go
+
+st.divider()
+st.title("📊 Exploratory Data Analysis")
+
+# GRAPH 1: Hourly consumption
+st.subheader("1. Hourly Electricity Consumption")
+
+hourly_data = hourly.groupby(
+    hourly.index.hour
+)["Global_active_power"].mean().reset_index()
+
+hourly_data.columns = ["Hour", "Consumption"]
+
+fig1 = px.bar(
+    hourly_data,
+    x="Hour",
+    y="Consumption",
+    title="Average Electricity Consumption by Hour"
+)
+
+st.plotly_chart(fig1, use_container_width=True)
+
+
+# GRAPH 2: Monthly consumption
+st.subheader("2. Monthly Electricity Consumption")
+
+monthly_data = hourly.groupby(
+    hourly.index.month
+)["Global_active_power"].mean().reset_index()
+
+monthly_data.columns = ["Month", "Consumption"]
+
+monthly_data["Month"] = monthly_data["Month"].apply(
+    lambda x: pd.Timestamp(2000, x, 1).strftime("%B")
+)
+
+fig2 = px.bar(
+    monthly_data,
+    x="Month",
+    y="Consumption",
+    title="Average Monthly Electricity Consumption"
+)
+
+st.plotly_chart(fig2, use_container_width=True)
+
+
+# GRAPH 3: Daily consumption
+st.subheader("3. Daily Electricity Consumption")
+
+daily_data = hourly["Global_active_power"].resample("D").mean().dropna()
+
+fig3 = px.line(
+    x=daily_data.index,
+    y=daily_data.values,
+    title="Daily Average Electricity Consumption",
+    labels={"x": "Date", "y": "Active Power (kW)"}
+)
+
+st.plotly_chart(fig3, use_container_width=True)
+
+
+# GRAPH 4: Correlation heatmap
+st.subheader("4. Correlation Heatmap")
+
+correlation = hourly.corr(numeric_only=True)
+
+fig4 = px.imshow(
+    correlation,
+    text_auto=".2f",
+    color_continuous_scale="RdBu_r",
+    title="Correlation Between Electrical Variables"
+)
+
+st.plotly_chart(fig4, use_container_width=True)
+
+
+# GRAPH 5: Model comparison
+st.subheader("5. Machine Learning Model Comparison")
+
+metric = st.selectbox(
+    "Select evaluation metric",
+    ["MAE", "MSE", "RMSE", "R²"]
+)
+
+fig5 = px.bar(
+    scores,
+    x="Model",
+    y=metric,
+    color="Model",
+    title=f"Model Comparison Based on {metric}"
+)
+
+st.plotly_chart(fig5, use_container_width=True)
+
+
+# GRAPH 6: Actual vs Predicted
+st.subheader("6. Actual vs Predicted Consumption")
+
+selected_model = st.selectbox(
+    "Select prediction model",
+    list(predictions.keys())
+)
+
+result = predictions[selected_model].head(500)
+
+fig6 = go.Figure()
+
+fig6.add_trace(go.Scatter(
+    x=result["Timestamp"],
+    y=result["Actual"],
+    mode="lines",
+    name="Actual Consumption"
+))
+
+fig6.add_trace(go.Scatter(
+    x=result["Timestamp"],
+    y=result["Predicted"],
+    mode="lines",
+    name="Predicted Consumption"
+))
+
+fig6.update_layout(
+    title=f"Actual vs Predicted - {selected_model}",
+    xaxis_title="Date",
+    yaxis_title="Active Power (kW)"
+)
+
+st.plotly_chart(fig6, use_container_width=True)
