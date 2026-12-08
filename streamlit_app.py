@@ -869,84 +869,39 @@ st.plotly_chart(
 # GRAPH 6: ACTUAL VS PREDICTED
 # ==========================================
 
-st.subheader(
-    "6. Actual vs Predicted Consumption"
-)
+st.subheader("6. Actual vs Predicted Consumption")
 
 selected_model = st.selectbox(
-
-    "Select Prediction Model",
-
+    "Select model for comparison",
     list(predictions.keys())
-
 )
 
-result = (
-    predictions[selected_model]
-    .head(500)
-    .copy()
-)
+comparison_df = predictions[selected_model].head(500)
 
-fig6 = go.Figure()
+fig = go.Figure()
 
-fig6.add_trace(
+fig.add_trace(go.Scatter(
+    x=comparison_df["Timestamp"],
+    y=comparison_df["Actual"],
+    mode="lines",
+    name="Actual Consumption"
+))
 
-    go.Scatter(
+fig.add_trace(go.Scatter(
+    x=comparison_df["Timestamp"],
+    y=comparison_df["Predicted"],
+    mode="lines",
+    name="Predicted Consumption"
+))
 
-        x=result["Timestamp"],
-
-        y=result["Actual"],
-
-        mode="lines",
-
-        name="Actual Consumption",
-
-        line=dict(
-            color="#53d6d0",
-            width=2
-        )
-
-    )
-
-)
-
-fig6.add_trace(
-
-    go.Scatter(
-
-        x=result["Timestamp"],
-
-        y=result["Predicted"],
-
-        mode="lines",
-
-        name="Predicted Consumption",
-
-        line=dict(
-            color="#ffbd75",
-            width=2
-        )
-
-    )
-
-)
-
-fig6.update_layout(
-
+fig.update_layout(
     title=f"Actual vs Predicted - {selected_model}",
-
-    xaxis_title="Date",
-
-    yaxis_title="Active Power (kW)",
-
-    hovermode="x unified"
-
+    xaxis_title="Time",
+    yaxis_title="Global Active Power (kW)",
+    height=500
 )
 
-st.plotly_chart(
-    fig6,
-    use_container_width=True
-)
+st.plotly_chart(fig, use_container_width=True)
 
 
 # ==========================================
